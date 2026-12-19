@@ -7,6 +7,7 @@ Cloud Agent is a web app that turns a plain-English request about an existing Gi
 See [spec.md](spec.md) for the product flow.
 
 **Key architectural decisions:**
+
 - **Python worker outside the sandbox** — model calls, secrets, and GitHub publishing stay in Django + the `run_sessions` worker, never inside repo code
 - **BYOK model keys** — users bring their own encrypted provider key (`openrouter/free` locked with zero price caps in personal mode; configured OpenAI/OpenRouter/Vercel provider in shared mode)
 - **Two execution paths** — lightweight code-only local Git snapshots (no E2B needed) and full E2B sandboxes (`node:22-bookworm` + optional services + Chromium/noVNC)
@@ -17,17 +18,17 @@ See [spec.md](spec.md) for the product flow.
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|------------|
-| Frontend | React 19 + TypeScript + Vite + custom CSS |
-| Backend | Python 3.12 + Django 5.2 + Uvicorn (ASGI) |
-| Database | SQLite (personal/local) / PostgreSQL via `psycopg` (shared) |
-| Auth | `django-allauth` (local + optional OAuth) + CSRF sessions |
-| Real-time | WebSockets (`websockets`) via Django ASGI + noVNC |
-| Sandbox | E2B SDK (`e2b`) with programmatic templates |
-| GitHub | Custom REST/App client (`requests` + `PyJWT`) + Git CLI |
-| Crypto | `cryptography` (separate vault key for secrets) |
-| Testing | Django tests + Playwright browser workflow |
+| Layer     | Technology                                                  |
+| --------- | ----------------------------------------------------------- |
+| Frontend  | React 19 + TypeScript + Vite + custom CSS                   |
+| Backend   | Python 3.12 + Django 5.2 + Uvicorn (ASGI)                   |
+| Database  | SQLite (personal/local) / PostgreSQL via `psycopg` (shared) |
+| Auth      | `django-allauth` (local + optional OAuth) + CSRF sessions   |
+| Real-time | WebSockets (`websockets`) via Django ASGI + noVNC           |
+| Sandbox   | E2B SDK (`e2b`) with programmatic templates                 |
+| GitHub    | Custom REST/App client (`requests` + `PyJWT`) + Git CLI     |
+| Crypto    | `cryptography` (separate vault key for secrets)             |
+| Testing   | Django tests + Playwright browser workflow                  |
 
 ---
 
@@ -110,12 +111,14 @@ cloud-agent/
 Browser writes carry a CSRF token and return a redirect or field errors. A refresh `GET` with `X-Cloud-Page: 1` returns scoped JSON page data. A `GET` never starts a workspace.
 
 ### Health & Auth
+
 - `GET /health/live/`, `GET /health/ready/` — liveness and worker-pulse readiness probes
 - `GET, POST /accounts/login/`, `/accounts/signup/` — allauth account entry
 - `GET /auth/me`, `GET /api/v1/auth/me` — current user or `401`
 - `POST /api/v1/auth/logout` — revoke login session
 
 ### Teams & GitHub
+
 - `GET /api/v1/orgs` — list user's teams
 - `GET /api/v1/orgs/{org}/projects` — list team projects
 - `GET /api/v1/orgs/{org}/repos` — list accessible GitHub repos
@@ -124,16 +127,19 @@ Browser writes carry a CSRF token and return a redirect or field errors. A refre
 - `GET /teams/{org}/github/`, `/github/callback/` — GitHub App install flow
 
 ### Projects & Setup
+
 - `GET, POST /teams/{org}/projects/new/`, `/teams/{org}/projects/{project}/edit/`, `.../delete/`, `.../environment/` — project CRUD and encrypted env
 - `GET, POST /teams/{org}/projects/{project}/setup/` — inspect repo, apply config, enable code-only editing, or trigger E2B template build
 - `GET /teams/{org}/projects/{project}/setup/status/` — poll build status
 
 ### Settings
+
 - `GET, POST /settings/connections/` — personal GitHub/E2B setup
 - `GET, POST /settings/key/` — save/remove encrypted model API key
 - `GET /api/v1/users/api-key/status` — check key status (boolean/provider only)
 
 ### Sessions, Chat & Review
+
 - `GET, POST /sessions/new/` — list eligible projects or enqueue an idempotent launch
 - `GET /sessions/{id}/` — workspace while running, report after cleanup
 - `POST /sessions/{id}/chat/` — send task, cancel turn, or approve/deny a pending command
@@ -142,6 +148,7 @@ Browser writes carry a CSRF token and return a redirect or field errors. A refre
 - `POST /sessions/{id}/stop/`, `/sessions/{id}/delete/` — request cleanup or delete eligible history
 
 ### History & Search
+
 - `GET /history/`, `/teams/{org}/sessions/`, `/teams/{org}/sessions/{id}/` — owner history and limited team activity
 - `GET /api/v1/sessions`, `/api/v1/orgs/{org}/sessions` — paginated session JSON
 - `GET /api/v1/search` — scoped search across projects, titles, branches, and Git refs
@@ -170,6 +177,7 @@ Browser writes carry a CSRF token and return a redirect or field errors. A refre
 ## 5. E2B Integration
 
 ### Template Building (`builds.py` + `cloud.py`)
+
 1. Admin inspects the repo and saves services (`postgres`, `redis`, `mysql`), install/migration/startup commands, preview port, and encrypted env.
 2. `builds.start()` bumps `setup_revision`, sets `BUILDING`, and runs the build in a background pool (30-min stale-build expiry).
 3. `cloud.runtime()` builds a `Template` from `node:22-bookworm`:
@@ -178,6 +186,7 @@ Browser writes carry a CSRF token and return a redirect or field errors. A refre
 4. `Template.build()` produces a template alias (`cloud-agent-<project>-<revision>`), boots a fresh 15-minute sandbox with `allow_public_traffic: False`, restores the inspected commit pack, verifies services and HTTP startup, and marks the project `READY`.
 
 ### Sandbox Lifecycle (`worker.py` + `sandbox.py` + `display.py`)
+
 - **Start:** verify repo ID & default branch → fetch exact SHA → create `cloud-agent/<session-id>` branch → `Sandbox.create()` → restore Git objects → start services + app → start Xvfb/x11vnc (`5900`) + websockify (`6080`) for private noVNC preview.
 - **Code-only path:** skips E2B completely; `checkout.py` checks out the exact pinned commit into a temporary local Git workspace, and `preview.py` serves escaped text over `/sessions/{id}/code/`.
 - **Stop & cleanup:** removes the local workspace or kills the E2B sandbox on stop, PR creation, discard, or deadline expiry. History and review evidence remain in the DB.
@@ -204,12 +213,14 @@ def run_tool(box, name, args, patterns):
 ```
 
 **Providers (`provider.py`):**
+
 - Supports OpenAI, OpenRouter, and Vercel AI Gateway chat completion endpoints (streaming SSE)
 - Personal mode locks to `openrouter/free` with zero price caps and a `4096`-token output limit (`1200` tokens default for paid routes)
 - At most **10 model requests per turn**; budget is reserved atomically before each request
 - Truncated or malformed batches on the free route share **1 retry per turn**; partial tools never run
 
 **Tools (`tools.py`):**
+
 - `list_files`, `search`, `read_file` — read-only, independent reads can run in parallel
 - `edit_file` — unique literal string replacement inside allowed files
 - `create_file` — new UTF-8 text/source file (max 12,000 bytes, up to 10 added files per session). Code-only allows any safe relative path (including new subfolders); E2B restricts new files to project edit patterns
@@ -217,12 +228,14 @@ def run_tool(box, name, args, patterns):
 - `run_command` — E2B only; pauses for explicit human approval before running
 
 **Command approval flow (`commands.py`):**
+
 1. Worker stores the proposed command, releases the worker lease, and sets status to `Awaiting command approval`
 2. UI shows the exact command and expiry (**4 minutes** or session deadline, whichever is first)
 3. Owner (must still be team `ADMIN`) clicks **Approve once** or **Deny and stop**
 4. Server verifies and consumes the ticket atomically; worker rechecks access, turn, revision, and sandbox, runs the command as `worker` with a 90s timeout, redacts output, and feeds it back to the model
 
 **System prompt & redaction:**
+
 - Treats file contents and tool output as untrusted data, tells the model never to disclose secrets, enforces allowed edit patterns, and forbids claiming success without a tool result
 - Redacts saved secret values from prompts, drafts, and tool output before sending to the provider or UI
 
@@ -231,12 +244,14 @@ def run_tool(box, name, args, patterns):
 ## 7. WebSocket Architecture
 
 **Paths:**
+
 - `/ws/sessions/{id}/` — read-only JSON state stream
 - `/ws/sessions/{id}/preview/` — private binary bridge to E2B's noVNC (`6080`) display
 
 **Auth:** ASGI handler checks `Origin`, `Host`, HTTPS (in production), session cookie, and workspace visibility. Unauthorized sockets close with `4403`. No socket can trigger writes or publish changes.
 
 ### Snapshot Payload (server → client)
+
 - `status`, `version`, `current`, `busy`
 - `approval` — pending command ticket, command text, and expiry (if paused)
 - `progress`, `draft` — live status label and streaming reply draft
@@ -244,6 +259,7 @@ def run_tool(box, name, args, patterns):
 - `entries` — up to 100 recent `{role, content, engine, tool}` messages
 
 ### Flow
+
 1. Client connects to `/ws/sessions/{id}/` with its login cookie
 2. Server polls DB every `0.45s` while `busy` (or `1.5s` when idle) and sends a snapshot only when state changes
 3. User submits chat / cancel / command decision over CSRF-protected `POST /sessions/{id}/chat/`
@@ -278,18 +294,18 @@ def run_tool(box, name, args, patterns):
 
 ## 10. Implementation Order
 
-| Phase | What | Depends On |
-|-------|------|------------|
-| **1** | Django monorepo, migrations, local login + allauth config, React shell, `/auth/me` | — |
-| **2** | Teams, roles, hashed invites, GitHub App/repo listing, project CRUD, encrypted keys & env | Phase 1 |
-| **3** | Repo inspection, setup revision, service selection, E2B template build + clean boot check | Phase 2 |
-| **4** | Durable jobs, worker leases, per-session branch & E2B/local workspace, conflict warning, timeout/cleanup | Phase 3 |
-| **5** | Chat persistence, OpenAI/OpenRouter/Vercel adapters, tool loop, budget caps, WS stream, recovery | Phase 4 |
-| **6** | Code dialog, line references, original diff overlay, private E2B noVNC browser bridge | Phase 4–5 |
-| **7** | Review tree reconstruction, checks, approved PR creation, separate merge approval, discard & retry safety | Phase 5 |
-| **8** | Owner history, limited team activity, search, tool drill-down, reports, delete & friendly errors | All |
-| **9** | PostgreSQL concurrency tests, rate windows, ops probes, `rotate_vault`, Docker, CI & K8s manifests | All |
-| **10** | Personal single-owner mode, local HTML snapshot editing, `openrouter/free` route, optional E2B | Phase 9 |
+| Phase  | What                                                                                                      | Depends On |
+| ------ | --------------------------------------------------------------------------------------------------------- | ---------- |
+| **1**  | Django monorepo, migrations, local login + allauth config, React shell, `/auth/me`                        | —          |
+| **2**  | Teams, roles, hashed invites, GitHub App/repo listing, project CRUD, encrypted keys & env                 | Phase 1    |
+| **3**  | Repo inspection, setup revision, service selection, E2B template build + clean boot check                 | Phase 2    |
+| **4**  | Durable jobs, worker leases, per-session branch & E2B/local workspace, conflict warning, timeout/cleanup  | Phase 3    |
+| **5**  | Chat persistence, OpenAI/OpenRouter/Vercel adapters, tool loop, budget caps, WS stream, recovery          | Phase 4    |
+| **6**  | Code dialog, line references, original diff overlay, private E2B noVNC browser bridge                     | Phase 4–5  |
+| **7**  | Review tree reconstruction, checks, approved PR creation, separate merge approval, discard & retry safety | Phase 5    |
+| **8**  | Owner history, limited team activity, search, tool drill-down, reports, delete & friendly errors          | All        |
+| **9**  | PostgreSQL concurrency tests, rate windows, ops probes, `rotate_vault`, Docker, CI & K8s manifests        | All        |
+| **10** | Personal single-owner mode, local HTML snapshot editing, `openrouter/free` route, optional E2B            | Phase 9    |
 
 ---
 
@@ -329,7 +345,3 @@ Verified end-to-end on a personal code-only session starting from [`455a76d`](ht
 - **Follow-up session:** **Verify checklist after PR #3** branched cleanly from `81f36ad` (byte-identical HTML). A read-only `openrouter/free` turn verified the task & unchecked state (2,540 in / 417 out tokens, USD 0 estimated).
 
 ---
-
-## Release checklist
-
-Before public rollout, still verify on hosted infrastructure: live OAuth accounts, private repo access, GitHub App publication, a single full E2B-to-PR run, container build, hosted CI, backup recovery, and an isolated deployment with latency/cost measurements. Local tests establish functional behavior only.
