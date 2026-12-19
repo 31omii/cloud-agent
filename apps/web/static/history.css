@@ -1,0 +1,311 @@
+.ledger small {
+  display: block;
+  margin-top: 3px;
+}
+.history-heading p, .shared-note {
+  margin: 7px 0 0;
+  font-size: 13px;
+}
+.scope {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  max-width: 100%;
+}
+.scope summary, .scope div {
+  border: 1px solid #32373d;
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.scope div {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  width: 215px;
+  max-height: 300px;
+  overflow: auto;
+  box-shadow: 0 10px 34px #0006;
+  z-index: 3;
+  padding: 5px;
+}
+.workspace .scope a {
+  display: block;
+  padding: 9px;
+  border-radius: 5px;
+  color: var(--fg);
+}
+.scope a:hover {
+  background: #2c3440;
+}
+.outcomes {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--edge);
+  margin: 24px 0 18px;
+  overflow-x: auto;
+}
+.workspace .outcomes a {
+  white-space: nowrap;
+  padding: 10px 1px 12px;
+  border-bottom: 2px solid transparent;
+  color: #a6b0bf;
+}
+.workspace .outcomes a[aria-current], .workspace .outcomes a:hover {
+  border-bottom-color: var(--blue);
+  color: white;
+}
+.outcomes span {
+  margin-left: 4px;
+  font-size: 11px;
+  background: #262a31;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.history-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 2.2fr) repeat(3, minmax(0, 1fr)) auto;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.history-filters.with-member {
+  grid-template-columns: minmax(190px, 2fr) repeat(4, minmax(0, 1fr)) auto;
+}
+.history-filters > div {
+  position: relative;
+}
+.history-filters svg {
+  position: absolute;
+  left: 12px;
+  top: 11px;
+  color: var(--dim);
+}
+.history-filters input, .history-filters select {
+  font-size: 13px;
+  height: 38px;
+  padding: 8px;
+  text-overflow: ellipsis;
+}
+.history-filters input {
+  padding-left: 36px;
+}
+form.history-filters > button.quiet {
+  margin: 0;
+}
+.ledger {
+  border: 1px solid var(--edge);
+  background: #13161a;
+  border-radius: 11px;
+  overflow: hidden;
+}
+.history .ledger .ledger-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 1fr 1fr 1fr 94px;
+  align-items: center;
+  padding: 15px 18px;
+  gap: 15px;
+  color: #d2d8e1;
+  border-bottom: 1px solid var(--edge);
+  font-size: 13px;
+}
+.history .ledger .labels {
+  background: #1b1f24;
+  font-size: 12px;
+  color: #a4adbb;
+  padding-block: 11px;
+}
+.history .ledger .ledger-row:last-child {
+  border: 0;
+}
+.ledger a:hover {
+  background: #1e252f;
+}
+.ledger strong {
+  color: var(--fg);
+  font-size: 14px;
+}
+.ledger-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ledger-row time, .labels span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ledger .author, .ledger .state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ledger .avatar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  font-weight: 500;
+  font-size: 12px;
+}
+.outcome {
+  color: var(--dim);
+}
+.outcome.COMMITTED_TO_MAIN {
+  color: #69dfb0;
+}
+.outcome.PR_CREATED {
+  color: #8dc7ff;
+}
+.history-foot, .report-grid nav {
+  margin-top: 18px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.report .session-title {
+  margin: 12px 0 24px;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(250px, 1fr);
+  gap: 24px;
+}
+.verdict {
+  padding: 22px;
+  border-radius: 12px;
+  background: #15181d;
+  border: 1px solid var(--edge);
+}
+.verdict p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.verdict ol {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0 0;
+}
+.verdict li {
+  position: relative;
+  padding: 0 0 16px 19px;
+  border-left: 1px solid #354354;
+  font-size: 13px;
+  display: flex;
+  gap: 7px 18px;
+  flex-wrap: wrap;
+}
+.verdict li:last-child {
+  padding-bottom: 0;
+  border-color: transparent;
+}
+.verdict li::before {
+  position: absolute;
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  left: -4px;
+  top: 5px;
+  background: var(--blue);
+  box-shadow: 0 0 0 3px #15181d;
+}
+.report time {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--dim);
+}
+.report aside dl {
+  display: block;
+}
+.report aside dt {
+  font-size: 12px;
+  padding: 12px 0 3px;
+  border: 0;
+}
+.report aside dd {
+  text-align: left;
+  padding: 0 0 12px;
+}
+.report aside dd code {
+  font-size: 12px;
+}
+.report aside details, .report aside dl {
+  margin-bottom: 0;
+}
+.log-heading {
+  margin: 30px 0 10px;
+}
+.workspace .log-heading a[aria-current] {
+  color: white;
+  font-weight: 550;
+}
+.event {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: 13px;
+}
+.event header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.event p {
+  white-space: pre-wrap;
+  color: #cdd4df;
+  margin: 6px 0 0;
+}
+.event details {
+  border: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.event small {
+  margin-left: 10px;
+}
+@media (max-width: 1080px) {
+  .history-filters, .history-filters.with-member {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .history-filters > div {
+    grid-column: span 2;
+  }
+  .history .ledger .ledger-row {
+    gap: 10px;
+    padding: 13px;
+  }
+}
+@media (max-width: 960px) {
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 740px) {
+  .history-filters, .history-filters.with-member {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .history-filters.with-member button {
+    grid-column: span 2;
+  }
+  .outcomes {
+    gap: 4px 15px;
+    flex-wrap: wrap;
+  }
+  .scope div {
+    left: 0;
+    right: auto;
+  }
+  .history .ledger .labels {
+    display: none;
+  }
+  .history .ledger .ledger-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "subject time" "author author" "state outcome";
+    gap: 8px;
+  }
+  .ledger .subject { grid-area: subject; }
+  .ledger time { grid-area: time; font-size: 12px; }
+  .ledger .state { grid-area: state; }
+  .ledger .author { grid-area: author; color: var(--dim); }
+  .ledger .outcome { grid-area: outcome; text-align: right; }
+  .verdict { padding: 16px; }
+}

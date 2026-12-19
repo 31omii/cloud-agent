@@ -1,0 +1,18 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page.title }} · Cloud Agent</title>
+    <link rel="icon" href="{% static 'cloud-agent.svg' %}">
+    <link rel="stylesheet" href="{% static 'app.css' %}">
+    <link rel="stylesheet" href="{% static 'history.css' %}">
+  </head>
+  <body class="{% if page.nav %}in-app{% else %}public{% endif %}">
+    <div id="root"></div>
+    <noscript>Enable JavaScript to use Cloud Agent.</noscript>
+    {{ page|json_script:"cloud-page" }}
+    <script type="module" src="{% static 'dist/app.js' %}"></script>
+  </body>
+</html>

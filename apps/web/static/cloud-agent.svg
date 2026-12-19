@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 34" fill="none" role="img" aria-label="Cloud Agent">
+  <defs>
+    <linearGradient id="sky" x1="12" y1="1" x2="23" y2="33" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c3f6ff"/><stop offset=".48" stop-color="#62d7ff"/><stop offset="1" stop-color="#3785ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M9 31a9 9 0 0 1-1-17.9A12 12 0 0 1 31.7 12 9.6 9.6 0 0 1 31 31Z"/>
+  <path d="M9 13A11 11 0 0 1 26 6" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+  <rect x="8" y="14" width="24" height="13" rx="6.5" fill="#081c38"/>
+  <path d="M15.5 19v3m9-3v3" stroke="#a4f6ff" stroke-linecap="round" stroke-width="3"/>
+  <path fill="#fff" d="m34 0 1.5 4.5L40 6l-4.5 1.5L34 12l-1.5-4.5L28 6l4.5-1.5Z"/>
+</svg>
