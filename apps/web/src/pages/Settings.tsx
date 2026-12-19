@@ -9,24 +9,36 @@ function Disconnect({ service }: { service: string }) {
     </Post>
   );
 }
-function Secret({ label, optional = false }: { label: string; optional?: boolean }) {
+function Secret({
+  label,
+  optional = false,
+}: {
+  label: string;
+  optional?: boolean;
+}) {
   return (
     <label>
       {label}
-      <input type="password" autoComplete="off" name="key" required={!optional} />
+      <input
+        type="password"
+        autoComplete="off"
+        name="key"
+        required={!optional}
+      />
     </label>
   );
 }
 export function Connections() {
-  const { repository, branch, publish, starter, router, sandbox, metered } = data<{
-    repository: string;
-    branch: string;
-    publish: boolean;
-    starter: string;
-    router: boolean;
-    sandbox: boolean;
-    metered: boolean;
-  }>();
+  const { repository, branch, publish, starter, router, sandbox, metered } =
+    data<{
+      repository: string;
+      branch: string;
+      publish: boolean;
+      starter: string;
+      router: boolean;
+      sandbox: boolean;
+      metered: boolean;
+    }>();
   const active = page.nav?.recent.find((r) => r.status === "RUNNING");
   return (
     <Workspace subtitle="Manage repository access, models and sandbox access. Credentials are encrypted on this computer.">
@@ -69,7 +81,11 @@ export function Connections() {
           <div className="bar">
             <h2 id="repo">GitHub</h2>
             <span className="tag">
-              {publish ? "Approval required" : repository ? "Read only" : "Not linked"}
+              {publish
+                ? "Approval required"
+                : repository
+                  ? "Read only"
+                  : "Not linked"}
             </span>
           </div>
           {repository && (
@@ -101,9 +117,10 @@ export function Connections() {
             <details>
               <summary>Private access or publication</summary>
               <p>
-                Limit a fine-grained token to this repository. Private reads need Contents read.
-                Publication requires Contents and Pull requests read and write. Linking checks Git push
-                access without creating a branch.
+                Limit a fine-grained token to this repository. Private reads
+                need Contents read. Publication requires Contents and Pull
+                requests read and write. Linking checks Git push access without
+                creating a branch.
               </p>
               <Secret label="GitHub token" optional />
               <label>
@@ -125,7 +142,9 @@ export function Connections() {
               <section key={title} id={service}>
                 <div className="bar">
                   <h2>{title}</h2>
-                  <span className="tag">{saved ? "Key saved" : i ? "Optional" : "Needed for chat"}</span>
+                  <span className="tag">
+                    {saved ? "Key saved" : i ? "Optional" : "Needed for chat"}
+                  </span>
                 </div>
                 <p>
                   {i
@@ -145,7 +164,8 @@ export function Connections() {
             );
           })}
           <small>
-            Verification contacts the provider. Disconnecting here leaves the key active at the provider.
+            Verification contacts the provider. Disconnecting here leaves the
+            key active at the provider.
           </small>
         </aside>
       </div>
@@ -158,8 +178,8 @@ export function ModelKey() {
     <Workspace>
       <div className="narrow">
         <p>
-          {configured ? `Saved for ${configured}` : "No key connected."} Keys are encrypted at rest.
-          Cloud requests can incur charges.
+          {configured ? `Saved for ${configured}` : "No key connected."} Keys
+          are encrypted at rest. Cloud requests can incur charges.
         </p>
         <Post>
           <label>
@@ -197,32 +217,38 @@ export function Privacy() {
     max_turns: number;
   }>();
   return (
-    <Workspace subtitle={`${d.mode} mode · External integrations ${d.external ? "enabled" : "off"}`}>
+    <Workspace
+      subtitle={`${d.mode} mode · External integrations ${d.external ? "enabled" : "off"}`}
+    >
       <div className="columns">
         <div>
           <h2>Where your data lives</h2>
           <p>
-            {d.database} stores accounts, project settings, chat, diffs and reviews.{" "}
+            {d.database} stores accounts, project settings, chat, diffs and
+            reviews.{" "}
             {d.database === "SQLite" &&
               `The database is in ${d.custom_data_dir ? "the configured data directory" : "the project folder"}.`}{" "}
-            Credentials are encrypted separately. Anyone with both the database and vault key can recover
-            them.
+            Credentials are encrypted separately. Anyone with both the database
+            and vault key can recover them.
           </p>
           <h3>Who can see it</h3>
           <p>
-            Team members see titles, branches, activity and outcomes. Conversations, diffs and token
-            counts stay in the owner view. Keep secrets out of instructions, session names and chat.
+            Team members see titles, branches, activity and outcomes.
+            Conversations, diffs and token counts stay in the owner view. Keep
+            secrets out of instructions, session names and chat.
           </p>
           <h3>What leaves this computer</h3>
           <p>
-            Connecting a repository contacts GitHub. Cloud builds send the repository and configured test
-            environment to E2B. Approved model turns can share prompts, file excerpts and tool output.
-            Pushes and pull requests publish code to GitHub.
+            Connecting a repository contacts GitHub. Cloud builds send the
+            repository and configured test environment to E2B. Approved model
+            turns can share prompts, file excerpts and tool output. Pushes and
+            pull requests publish code to GitHub.
           </p>
           <h3>Retention</h3>
           <p>
-            Closing removes the workspace. Delete a completed session from its report to remove its
-            history. Remote commits, provider logs and backups have separate lifetimes.
+            Closing removes the workspace. Delete a completed session from its
+            report to remove its history. Remote commits, provider logs and
+            backups have separate lifetimes.
           </p>
         </div>
         <aside>

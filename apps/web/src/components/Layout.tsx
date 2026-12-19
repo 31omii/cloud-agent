@@ -26,10 +26,13 @@ function Search({ dismiss }: { dismiss: () => void }) {
     if (!term.trim()) return;
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch("/api/v1/search?q=" + encodeURIComponent(term), {
-          signal: abort.signal,
-          cache: "no-store",
-        });
+        const res = await fetch(
+          "/api/v1/search?q=" + encodeURIComponent(term),
+          {
+            signal: abort.signal,
+            cache: "no-store",
+          },
+        );
         const { matches } = await res.json();
         if (!res.ok) throw Error();
         setResults(matches);
@@ -54,10 +57,14 @@ function Search({ dismiss }: { dismiss: () => void }) {
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && results[index]) location.assign(results[index].url);
+            if (e.key === "Enter" && results[index])
+              location.assign(results[index].url);
             if (["ArrowUp", "ArrowDown"].includes(e.key) && results.length) {
               e.preventDefault();
-              setIndex((index + results.length + (e.key === "ArrowDown" ? 1 : -1)) % results.length);
+              setIndex(
+                (index + results.length + (e.key === "ArrowDown" ? 1 : -1)) %
+                  results.length,
+              );
             }
           }}
         />
@@ -115,7 +122,11 @@ export function Layout({ children }: { children: ReactNode }) {
               <a href="/accounts/login/">Sign in</a>
               <a
                 className="button"
-                href={data<{ signup: boolean }>().signup ? "/accounts/signup/" : "/accounts/login/"}
+                href={
+                  data<{ signup: boolean }>().signup
+                    ? "/accounts/signup/"
+                    : "/accounts/login/"
+                }
               >
                 Get started <Icon name="arrow-up-right" />
               </a>
@@ -154,7 +165,10 @@ export function Layout({ children }: { children: ReactNode }) {
               <a
                 key={url}
                 href={url}
-                className={"navitem " + (location.pathname.startsWith(url) ? "current" : "")}
+                className={
+                  "navitem " +
+                  (location.pathname.startsWith(url) ? "current" : "")
+                }
               >
                 <Icon name={icon} />
                 {name}
@@ -162,14 +176,20 @@ export function Layout({ children }: { children: ReactNode }) {
             ))}
           <div className="rail-title">
             Projects
-            <a href={personal ? "/settings/connections/" : "/teams/"} aria-label="Manage projects">
+            <a
+              href={personal ? "/settings/connections/" : "/teams/"}
+              aria-label="Manage projects"
+            >
               <Icon name="plus" />
             </a>
           </div>
           {nav.projects.map((p) => (
             <a
               key={p.id}
-              className={"navitem " + (location.pathname.startsWith(p.url) ? "current" : "")}
+              className={
+                "navitem " +
+                (location.pathname.startsWith(p.url) ? "current" : "")
+              }
               href={p.url}
             >
               <Icon name="folder-git-2" />
@@ -178,7 +198,10 @@ export function Layout({ children }: { children: ReactNode }) {
             </a>
           ))}
           {!nav.projects.length && (
-            <a className="muted" href={personal ? "/settings/connections/" : "/teams/"}>
+            <a
+              className="muted"
+              href={personal ? "/settings/connections/" : "/teams/"}
+            >
               {personal ? "Connect GitHub" : "Add a project via Teams"}
             </a>
           )}
@@ -190,7 +213,10 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
           {nav.recent.map((r) => (
             <a
-              className={"navitem " + (location.pathname.startsWith(r.url) ? "current" : "")}
+              className={
+                "navitem " +
+                (location.pathname.startsWith(r.url) ? "current" : "")
+              }
               href={r.url}
               key={r.id}
             >
@@ -210,7 +236,11 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
         <div className="window">
           <header className="toolbar">
-            <button className="plain" aria-label="Toggle sidebar" onClick={() => toggle(!menu)}>
+            <button
+              className="plain"
+              aria-label="Toggle sidebar"
+              onClick={() => toggle(!menu)}
+            >
               <Icon name="panel-left" />
             </button>
             <a href="/dashboard/">Workspace</a>
@@ -220,7 +250,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 <a href={org.url}>{org.name}</a>
               </>
             )}
-            {!["new", "setup", "project", "connections"].includes(page.screen) &&
+            {!["new", "setup", "project", "connections"].includes(
+              page.screen,
+            ) &&
               nav.projects.some((p) => p.status === "READY") && (
                 <a className="button" href="/sessions/new/">
                   <Icon name="plus" />

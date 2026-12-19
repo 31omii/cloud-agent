@@ -4,7 +4,12 @@ import { Brand } from "../components/Layout";
 import { Terrain } from "../components/Terrain";
 
 const examples = [
-  ["Starting", "Waiting for a workspace.", "Check invoice rounding", "Set up the docs preview"],
+  [
+    "Starting",
+    "Waiting for a workspace.",
+    "Check invoice rounding",
+    "Set up the docs preview",
+  ],
   [
     "Running",
     "A private workspace is active.",
@@ -26,7 +31,9 @@ const examples = [
   ],
 ];
 export function Home() {
-  const start = data<{ signup: boolean }>().signup ? "/accounts/signup/" : "/accounts/login/";
+  const start = data<{ signup: boolean }>().signup
+    ? "/accounts/signup/"
+    : "/accounts/login/";
   const dialog = useRef<HTMLDialogElement>(null);
   const [sample, select] = useState(["", ""]);
   return (
@@ -45,8 +52,8 @@ export function Home() {
             Parallel coding sessions.
           </h1>
           <p>
-            Set up a repository once. Give each task its own branch, inspect the code and review every
-            change before it ships.
+            Set up a repository once. Give each task its own branch, inspect the
+            code and review every change before it ships.
           </p>
           <div className="actions">
             <a className="button" href={start}>
@@ -125,7 +132,11 @@ export function Home() {
         <dialog id="sample" ref={dialog}>
           <div className="bar">
             <div className="tag">Example session</div>
-            <button className="plain" onClick={() => dialog.current?.close()} aria-label="Close">
+            <button
+              className="plain"
+              onClick={() => dialog.current?.close()}
+              aria-label="Close"
+            >
               <Icon name="x" />
             </button>
           </div>
@@ -139,9 +150,21 @@ export function Home() {
           <h2>From repository to review</h2>
           <div>
             {[
-              ["folder-git-2", "Connect a project", "Link a GitHub repository to your workspace."],
-              ["box", "Start a session", "Describe a change and follow the agent’s progress."],
-              ["git-branch", "Review your changes", "Check the diff and tests before approving a push."],
+              [
+                "folder-git-2",
+                "Connect a project",
+                "Link a GitHub repository to your workspace.",
+              ],
+              [
+                "box",
+                "Start a session",
+                "Describe a change and follow the agent’s progress.",
+              ],
+              [
+                "git-branch",
+                "Review your changes",
+                "Check the diff and tests before approving a push.",
+              ],
             ].map(([icon, title, body]) => (
               <article key={title}>
                 <Icon name={icon} />
