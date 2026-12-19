@@ -59,7 +59,7 @@ class ReviewTests(TestCase):
     def test_full_review_push_cleanup_and_separate_merge(self):
         item = self.run_job()
         self.assertTrue(item.passed, item.error)
-        self.assertIn("+    <h1>Your cart is empty</h1>", item.patch)
+        self.assertIn("+        <h1>Your cart is empty</h1>", item.patch)
         self.assertEqual(changes.sections(item.patch)[0]["added"], 1)
         self.assertContains(self.client.get(self.url), r"\u003Ch1\u003EYour cart is empty")
         self.assertFalse(self.remote.exists())
