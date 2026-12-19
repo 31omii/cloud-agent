@@ -1,0 +1,10 @@
+Django==5.2.20
+django-allauth[socialaccount]==65.23.1
+python-dotenv==1.2.4
+psycopg[binary]==3.3.10
+cryptography==51.0.1
+PyJWT==2.15.1
+requests==2.34.2
+e2b==2.68.0
+uvicorn==0.57.0
+websockets==17.4
