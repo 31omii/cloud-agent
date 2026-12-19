@@ -1,0 +1,146 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cloud-agent-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-agent
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: cloud-agent
+  template:
+    metadata:
+      labels:
+        app: cloud-agent
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: cloud-agent-registry
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: cloud-agent-data
+        - name: temp
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: keys
+          secret:
+            secretName: cloud-agent-files
+            defaultMode: 288
+      initContainers:
+        - &runtime
+          name: migrate
+          image: IMAGE_REF
+          args: ["python", "manage.py", "migrate", "--noinput"]
+          envFrom:
+            - secretRef:
+                name: cloud-agent-config
+          env:
+            - name: CLOUD_AGENT_MODE
+              value: production
+            - name: PGSSLROOTCERT
+              value: /run/keys/ca.crt
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: state, mountPath: /data }
+            - { name: temp, mountPath: /tmp }
+            - { name: keys, mountPath: /run/keys, readOnly: true }
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { cpu: "1", memory: 768Mi }
+      containers:
+        - <<: *runtime
+          name: web
+          args:
+            [
+              "python",
+              "-m",
+              "uvicorn",
+              "apps.server.asgi:application",
+              "--host",
+              "0.0.0.0",
+              "--port",
+              "8000",
+              "--lifespan",
+              "off",
+              "--no-access-log",
+              "--no-server-header",
+              "--ws-max-size",
+              "65536",
+            ]
+          ports:
+            - { name: http, containerPort: 8000 }
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - |
+                  import http.client, os, sys
+                  c = http.client.HTTPConnection("127.0.0.1", 8000, timeout=3)
+                  c.request("GET", "/health/ready/", headers={"Host": os.environ["CLOUD_AGENT_HOST"]})
+                  sys.exit(c.getresponse().status != 200)
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 15
+        - <<: *runtime
+          name: worker
+          args: ["python", "manage.py", "run_sessions"]
+          livenessProbe:
+            exec:
+              command: ["python", "manage.py", "ops_status", "--require-worker"]
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 15
+            failureThreshold: 4
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloud-agent
+spec:
+  selector: { app: cloud-agent }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloud-agent-ingress
+spec:
+  podSelector:
+    matchLabels: { app: cloud-agent }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - { protocol: TCP, port: 8000 }
