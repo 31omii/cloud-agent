@@ -1,0 +1,122 @@
+name: Cloud Agent
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the tested main branch to the configured production cluster
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip check
+          python -m pip freeze > "$RUNNER_TEMP/resolved.txt"
+          pipx run pip-audit --disable-pip --no-deps -r "$RUNNER_TEMP/resolved.txt"
+          pipx run ruff check --isolated --select E4,E7,E9,F apps packages
+          npm ci --prefix apps/web --ignore-scripts
+          npm audit --prefix apps/web --audit-level=high
+          npm run build --prefix apps/web
+          apps/web/node_modules/.bin/playwright install --with-deps chromium
+          npm test --prefix apps/web
+          python manage.py makemigrations --check --dry-run
+          python manage.py test --settings=apps.server.test_settings
+      - name: PostgreSQL isolation and concurrency
+        env:
+          CLOUD_AGENT_TEST_POSTGRES: "1"
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+        run: python manage.py test --settings=apps.server.test_settings
+      - name: Verify production settings with disposable keys
+        env:
+          CLOUD_AGENT_MODE: production
+          CLOUD_AGENT_HOST: agent.example.org
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+        run: |
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(60))')"
+          export CLOUD_AGENT_VAULT_KEY="$(python -c 'from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())')"
+          python manage.py check --deploy
+      - name: Build and smoke test the unprivileged container
+        run: |
+          docker build -t cloud-agent:tested .
+          docker run --rm --network none cloud-agent:tested sh -ec '
+            python manage.py migrate --noinput
+            python manage.py run_sessions &
+            python -m uvicorn apps.server.asgi:application --lifespan off --no-access-log &
+            python -m apps.server.smoke'
+      - name: Preserve the tested image for authorized releases
+        if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+        run: docker save cloud-agent:tested | gzip > "$RUNNER_TEMP/image.tar.gz"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+        with:
+          name: tested-image
+          path: ${{ runner.temp }}/image.tar.gz
+          retention-days: 1
+
+  release:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency: cloud-agent-production
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: tested-image
+          path: ${{ runner.temp }}
+      - name: Publish the verified image and roll out by digest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KUBE_CONFIG: ${{ secrets.KUBECONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export KUBECONFIG="$RUNNER_TEMP/config"
+          trap 'rm -f "$KUBECONFIG"; docker logout ghcr.io >/dev/null' EXIT
+          printf '%s' "$KUBE_CONFIG" | base64 --decode > "$KUBECONFIG"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker load -i "$RUNNER_TEMP/image.tar.gz"
+          docker tag cloud-agent:tested "$image"
+          docker push "$image"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image")
+          test -n "$digest"
+          sed "s|IMAGE_REF|$digest|g" deploy/kubernetes.yaml | kubectl -n cloud-agent apply -f -
+          kubectl -n cloud-agent rollout status deployment/cloud-agent --timeout=5m
