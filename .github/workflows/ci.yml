@@ -10,6 +10,7 @@ on:
         type: boolean
         required: true
         default: false
+
 permissions:
   contents: read
 
@@ -30,9 +31,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.12"
+
       - run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
@@ -47,6 +50,7 @@ jobs:
           npm test --prefix apps/web
           python manage.py makemigrations --check --dry-run
           python manage.py test --settings=apps.server.test_settings
+
       - name: PostgreSQL isolation and concurrency
         env:
           CLOUD_AGENT_TEST_POSTGRES: "1"
@@ -54,6 +58,7 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: test-only
         run: python manage.py test --settings=apps.server.test_settings
+
       - name: Verify production settings with disposable keys
         env:
           CLOUD_AGENT_MODE: production
@@ -65,6 +70,7 @@ jobs:
           export DJANGO_SECRET_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(60))')"
           export CLOUD_AGENT_VAULT_KEY="$(python -c 'from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())')"
           python manage.py check --deploy
+
       - name: Build and smoke test the unprivileged container
         run: |
           docker build -t cloud-agent:tested .
@@ -73,9 +79,11 @@ jobs:
             python manage.py run_sessions &
             python -m uvicorn apps.server.asgi:application --lifespan off --no-access-log &
             python -m apps.server.smoke'
+
       - name: Preserve the tested image for authorized releases
         if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
         run: docker save cloud-agent:tested | gzip > "$RUNNER_TEMP/image.tar.gz"
+
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
         with:
@@ -97,10 +105,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: tested-image
           path: ${{ runner.temp }}
+
       - name: Publish the verified image and roll out by digest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -109,7 +119,7 @@ jobs:
           set -euo pipefail
           umask 077
           export KUBECONFIG="$RUNNER_TEMP/config"
-          trap 'rm -f "$KUBECONFIG"; docker logout ghcr.io >/dev/null' EXIT
+          trap 'rm -f "$KUBECONFIG"; docker logout ghcr.io >/dev/null || true' EXIT
           printf '%s' "$KUBE_CONFIG" | base64 --decode > "$KUBECONFIG"
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
